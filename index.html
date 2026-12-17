@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de Pontuação de Provas</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #162032;
+      --surface-hover: #263449;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --acerto: #10b981;
+      --acerto-dark: #059669;
+      --acerto-bg: rgba(16, 185, 129, 0.14);
+      --erro: #f43f5e;
+      --erro-dark: #e11d48;
+      --erro-bg: rgba(244, 63, 94, 0.14);
+      --branco: #94a3b8;
+      --branco-dark: #64748b;
+      --branco-bg: rgba(148, 163, 184, 0.14);
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --accent-bg: rgba(56, 189, 248, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 40px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    /* Abas */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 6px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .tab-btn:hover:not(.active) {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .tab-btn.active {
+      background: var(--accent-bg);
+      color: var(--accent);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    /* Resumo Geral */
+    .summary-card {
+      background: linear-gradient(135deg, #1e293b 0%, #172554 100%);
+      border: 1px solid #334155;
+      border-radius: 18px;
+      padding: 20px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .final-score-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .final-score-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .final-score-value {
+      font-size: 2.6rem;
+      font-weight: 800;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.15s ease;
+    }
+
+    .score-pos { color: var(--acerto); }
+    .score-neg { color: var(--erro); }
+    .score-zero { color: var(--text); }
+
+    .summary-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .stat-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .secondary-btn {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.5);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .secondary-btn:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: var(--muted);
+    }
+
+    .secondary-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .primary-btn {
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent-dark);
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .primary-btn:hover {
+      background: var(--accent);
+      color: #0f172a;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.98);
+    }
+
+    .danger-btn {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      background: var(--erro-bg);
+      color: var(--erro);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .danger-btn:hover {
+      background: var(--erro);
+      color: #fff;
+    }
+
+    /* Seções */
+    .sections {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .section-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-bg);
+      color: var(--accent);
+      letter-spacing: 0.04em;
+    }
+
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .rules-text {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .section-score-box {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .section-questions {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .section-score {
+      font-size: 1.55rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.15s ease;
+    }
+
+    .inputs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 720px) {
+      .inputs-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .counter-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .counter-box.acerto { border-top: 3px solid var(--acerto); }
+    .counter-box.erro { border-top: 3px solid var(--erro); }
+    .counter-box.branco { border-top: 3px solid var(--branco); }
+
+    .counter-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .counter-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .acerto .counter-label { color: var(--acerto); }
+    .erro .counter-label { color: var(--erro); }
+    .branco .counter-label { color: var(--branco); }
+
+    .counter-pts {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .counter-total {
+      font-size: 2.1rem;
+      font-weight: 800;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.15s ease;
+    }
+
+    .bump {
+      transform: scale(1.08);
+    }
+
+    .input-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    input[type="number"],
+    input[type="text"] {
+      width: 100%;
+      padding: 9px 11px;
+      font-size: 0.95rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input[type="number"]:focus,
+    input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-bg);
+    }
+
+    .acerto input[type="number"]:focus {
+      border-color: var(--acerto);
+      box-shadow: 0 0 0 3px var(--acerto-bg);
+    }
+
+    .erro input[type="number"]:focus {
+      border-color: var(--erro);
+      box-shadow: 0 0 0 3px var(--erro-bg);
+    }
+
+    .branco input[type="number"]:focus {
+      border-color: var(--branco);
+      box-shadow: 0 0 0 3px var(--branco-bg);
+    }
+
+    button.add-btn {
+      padding: 0 14px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      flex-shrink: 0;
+    }
+
+    button.add-btn:active {
+      transform: scale(0.95);
+    }
+
+    .acerto button.add-btn { background: var(--acerto); }
+    .acerto button.add-btn:hover { background: var(--acerto-dark); }
+
+    .erro button.add-btn { background: var(--erro); }
+    .erro button.add-btn:hover { background: var(--erro-dark); }
+
+    .branco button.add-btn { background: var(--branco-dark); }
+    .branco button.add-btn:hover { background: var(--branco); }
+
+    /* Histórico */
+    .history {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 28px;
+      align-items: center;
+    }
+
+    .history-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .chip {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chip.acerto { background: var(--acerto-bg); color: var(--acerto); }
+    .chip.erro { background: var(--erro-bg); color: var(--erro); }
+    .chip.branco { background: var(--branco-bg); color: var(--branco); }
+
+    /* Aba de Parâmetros e Modalidades */
+    .config-header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .config-header-bar h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .config-header-bar p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .config-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .config-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .config-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .config-grid {
+      display: grid;
+      grid-template-columns: 100px 1.8fr repeat(3, 1fr);
+      gap: 10px;
+      align-items: end;
+    }
+
+    @media (max-width: 780px) {
+      .config-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .config-grid .field-nome {
+        grid-column: 1 / -1;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .field.acerto-field label { color: var(--acerto); }
+    .field.erro-field label { color: var(--erro); }
+
+    .add-modality-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .form-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .empty-state {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+      padding: 32px 20px;
+      text-align: center;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>Calculadora de Pontuação</h1>
+      <p>Digite a quantidade em cada campo e pressione <strong>Enter</strong> (ou clique em <strong>+</strong>) para somar cumulativamente.</p>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Navegação principal">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="calculadora">
+        Calculadora
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="parametros">
+        Parâmetros e Modalidades
+      </button>
+    </nav>
+
+    <!-- ABA 1: CALCULADORA -->
+    <div id="tab-calculadora" class="tab-panel active" role="tabpanel">
+      <section class="summary-card">
+        <div class="final-score-box">
+          <span class="final-score-label" id="summary-label">Pontuação Total</span>
+          <span id="nota-total" class="final-score-value score-zero">0,00 pts</span>
+        </div>
+
+        <div class="summary-stats">
+          <div class="stat-item">
+            <span class="stat-label">Acertos</span>
+            <span id="sum-acertos" class="stat-value score-pos">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Erros</span>
+            <span id="sum-erros" class="stat-value score-neg">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Branco / Dupla</span>
+            <span id="sum-branco" class="stat-value">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Questões</span>
+            <span id="sum-questoes" class="stat-value">0</span>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" id="btn-desfazer" class="secondary-btn" disabled>Desfazer</button>
+          <button type="button" id="btn-zerar" class="secondary-btn">Zerar Tudo</button>
+        </div>
+      </section>
+
+      <section class="sections" id="sections"></section>
+
+      <section class="history" id="history"></section>
+    </div>
+
+    <!-- ABA 2: PARÂMETROS E MODALIDADES -->
+    <div id="tab-parametros" class="tab-panel" role="tabpanel">
+      <section class="section-card">
+        <div class="config-header-bar">
+          <div>
+            <h2>Modalidades e Pesos de Pontuação</h2>
+            <p>Altere os pesos de acerto, erro e branco/dupla de cada modalidade. As mudanças atualizam o cálculo automaticamente.</p>
+          </div>
+          <button type="button" id="btn-restaurar-padrao" class="secondary-btn">Restaurar padrão (P1, P2, P3)</button>
+        </div>
+
+        <div class="config-list" id="config-list"></div>
+      </section>
+
+      <section class="section-card">
+        <div class="config-header-bar">
+          <div>
+            <h2>Adicionar Nova Modalidade</h2>
+            <p>Crie novas disciplinas ou blocos de conhecimento com regras próprias de pontuação.</p>
+          </div>
+        </div>
+
+        <form id="form-add-modalidade" class="add-modality-form">
+          <div class="config-grid">
+            <div class="field">
+              <label for="new-sigla">Sigla</label>
+              <input id="new-sigla" type="text" maxlength="10" placeholder="Ex: P4" required />
+            </div>
+            <div class="field field-nome">
+              <label for="new-nome">Nome da Modalidade</label>
+              <input id="new-nome" type="text" maxlength="60" placeholder="Ex: Conhecimentos Gerais" required />
+            </div>
+            <div class="field acerto-field">
+              <label for="new-acerto">Acerto (pts)</label>
+              <input id="new-acerto" type="number" step="any" value="1" required />
+            </div>
+            <div class="field erro-field">
+              <label for="new-erro">Erro (pts)</label>
+              <input id="new-erro" type="number" step="any" value="-1" required />
+            </div>
+            <div class="field">
+              <label for="new-branco">Branco (pts)</label>
+              <input id="new-branco" type="number" step="any" value="0" required />
+            </div>
+          </div>
+
+          <div class="form-footer">
+            <span class="hint">Dica: use valores negativos para desconto por erro (ex.: <strong>-1</strong>, <strong>-2</strong>) ou <strong>0</strong> quando não houver penalidade.</span>
+            <button type="submit" class="primary-btn">+ Adicionar Modalidade</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY = 'contador_prova_v2';
+    const LEGACY_STORAGE_KEY = 'contador_prova_p1_p2_p3_v1';
+
+    function defaultModalidades() {
+      return [
+        {
+          id: 'p1',
+          sigla: 'P1',
+          nome: 'Conhecimentos Básicos',
+          pesoAcerto: 1,
+          pesoErro: -1,
+          pesoBranco: 0,
+        },
+        {
+          id: 'p2',
+          sigla: 'P2',
+          nome: 'Conhecimentos Complementares',
+          pesoAcerto: 1,
+          pesoErro: -1,
+          pesoBranco: 0,
+        },
+        {
+          id: 'p3',
+          sigla: 'P3',
+          nome: 'Conhecimentos Específicos',
+          pesoAcerto: 2,
+          pesoErro: -2,
+          pesoBranco: 0,
+        },
+      ];
+    }
+
+    function createEmptyScores(modalidades) {
+      const scores = {};
+      modalidades.forEach((m) => {
+        scores[m.id] = { acerto: 0, erro: 0, branco: 0 };
+      });
+      return scores;
+    }
+
+    function defaultState() {
+      const modalidades = defaultModalidades();
+      return {
+        modalidades,
+        scores: createEmptyScores(modalidades),
+        history: [],
+      };
+    }
+
+    function sanitizeNumber(val, fallback = 0) {
+      const n = Number(val);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && Array.isArray(saved.modalidades)) {
+          const modalidades = saved.modalidades.map((m, idx) => ({
+            id: String(m.id || `mod_${idx + 1}`),
+            sigla: String(m.sigla || `M${idx + 1}`),
+            nome: String(m.nome || 'Sem nome'),
+            pesoAcerto: sanitizeNumber(m.pesoAcerto, 1),
+            pesoErro: sanitizeNumber(m.pesoErro, -1),
+            pesoBranco: sanitizeNumber(m.pesoBranco, 0),
+          }));
+          const scores = {};
+          modalidades.forEach((m) => {
+            const s = (saved.scores && saved.scores[m.id]) || {};
+            scores[m.id] = {
+              acerto: sanitizeNumber(s.acerto, 0),
+              erro: sanitizeNumber(s.erro, 0),
+              branco: sanitizeNumber(s.branco, 0),
+            };
+          });
+          return {
+            modalidades,
+            scores,
+            history: Array.isArray(saved.history) ? saved.history : [],
+          };
+        }
+
+        // Migração automática da versão v1
+        const legacy = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY));
+        if (legacy && legacy.p1 && legacy.p2 && legacy.p3) {
+          const modalidades = defaultModalidades();
+          return {
+            modalidades,
+            scores: {
+              p1: {
+                acerto: sanitizeNumber(legacy.p1.acerto, 0),
+                erro: sanitizeNumber(legacy.p1.erro, 0),
+                branco: sanitizeNumber(legacy.p1.branco, 0),
+              },
+              p2: {
+                acerto: sanitizeNumber(legacy.p2.acerto, 0),
+                erro: sanitizeNumber(legacy.p2.erro, 0),
+                branco: sanitizeNumber(legacy.p2.branco, 0),
+              },
+              p3: {
+                acerto: sanitizeNumber(legacy.p3.acerto, 0),
+                erro: sanitizeNumber(legacy.p3.erro, 0),
+                branco: sanitizeNumber(legacy.p3.branco, 0),
+              },
+            },
+            history: Array.isArray(legacy.history) ? legacy.history : [],
+          };
+        }
+      } catch (_) {}
+
+      return defaultState();
+    }
+
+    let state = loadState();
+    let toastTimer = null;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {}
+    }
+
+    function showToast(message) {
+      const el = document.getElementById('toast');
+      el.textContent = message;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatPts(value) {
+      return value.toLocaleString('pt-BR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+    }
+
+    function formatSignedPts(value) {
+      const prefix = value > 0 ? '+' : '';
+      return `${prefix}${formatPts(value)} pts`;
+    }
+
+    function formatRuleUnit(value) {
+      const prefix = value > 0 ? '+' : '';
+      const unit = Math.abs(value) === 1 || value === 0 ? 'pt' : 'pts';
+      return `${prefix}${formatPts(value)} ${unit}`;
+    }
+
+    function buildRuleText(m) {
+      return `Acerto: ${formatRuleUnit(m.pesoAcerto)} • Erro: ${formatRuleUnit(m.pesoErro)} • Branco / Dupla: ${formatRuleUnit(m.pesoBranco)}`;
+    }
+
+    function formatCount(n) {
+      return Number.isInteger(n) ? String(n) : Number(n.toFixed(4)).toString();
+    }
+
+    function scoreClass(val) {
+      if (val > 0) return 'score-pos';
+      if (val < 0) return 'score-neg';
+      return 'score-zero';
+    }
+
+    function bump(el) {
+      if (!el) return;
+      el.classList.remove('bump');
+      void el.offsetWidth;
+      el.classList.add('bump');
+      setTimeout(() => el.classList.remove('bump'), 150);
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-selected', String(isActive));
+      });
+      document.querySelectorAll('.tab-panel').forEach((panel) => {
+        panel.classList.toggle('active', panel.id === `tab-${tabName}`);
+      });
+    }
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    function createCounterHTML(prova, tipo, label, pesoLabel) {
+      return `
+        <div class="counter-box ${tipo}">
+          <div class="counter-top">
+            <label class="counter-label" for="input-${prova.id}-${tipo}">${label}</label>
+            <span class="counter-pts" id="pts-${prova.id}-${tipo}">${pesoLabel}</span>
+          </div>
+          <div class="counter-total" id="val-${prova.id}-${tipo}">0</div>
+          <form class="input-group" id="form-${prova.id}-${tipo}">
+            <input
+              id="input-${prova.id}-${tipo}"
+              type="number"
+              step="any"
+              placeholder="Ex: 1, 2, 5..."
+              autocomplete="off"
+            />
+            <button type="submit" class="add-btn" title="Somar em ${label} (${escapeHtml(prova.sigla)})">+</button>
+          </form>
+        </div>
+      `;
+    }
+
+    function buildCalculatorUI() {
+      const container = document.getElementById('sections');
+      container.innerHTML = '';
+
+      if (state.modalidades.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <p>Nenhuma modalidade cadastrada.</p>
+            <button type="button" class="primary-btn" id="btn-ir-parametros">Configurar Modalidades</button>
+          </div>
+        `;
+        document.getElementById('btn-ir-parametros').addEventListener('click', () => switchTab('parametros'));
+        return;
+      }
+
+      state.modalidades.forEach((prova) => {
+        const card = document.createElement('div');
+        card.className = 'section-card';
+        card.innerHTML = `
+          <div class="section-header">
+            <div class="section-title-group">
+              <div class="section-title-row">
+                <span class="badge">${escapeHtml(prova.sigla)}</span>
+                <h2 class="section-title">${escapeHtml(prova.nome)}</h2>
+              </div>
+              <span class="rules-text">${escapeHtml(buildRuleText(prova))}</span>
+            </div>
+            <div class="section-score-box">
+              <span class="section-questions" id="q-${prova.id}">0 questões</span>
+              <span class="section-score score-zero" id="nota-${prova.id}">0,00 pts</span>
+            </div>
+          </div>
+
+          <div class="inputs-grid">
+            ${createCounterHTML(prova, 'acerto', 'Acertos', formatSignedPts(prova.pesoAcerto))}
+            ${createCounterHTML(prova, 'erro', 'Erros', formatSignedPts(prova.pesoErro))}
+            ${createCounterHTML(prova, 'branco', 'Em branco / Dupla', formatSignedPts(prova.pesoBranco))}
+          </div>
+        `;
+        container.appendChild(card);
+
+        ['acerto', 'erro', 'branco'].forEach((tipo) => {
+          const form = card.querySelector(`#form-${prova.id}-${tipo}`);
+          const input = card.querySelector(`#input-${prova.id}-${tipo}`);
+          form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            addValue(prova.id, tipo, input);
+          });
+        });
+      });
+    }
+
+    function buildConfigUI() {
+      const list = document.getElementById('config-list');
+      list.innerHTML = '';
+
+      if (state.modalidades.length === 0) {
+        list.innerHTML = `<p class="hint">Nenhuma modalidade cadastrada. Use o formulário abaixo para adicionar uma nova.</p>`;
+        return;
+      }
+
+      state.modalidades.forEach((m) => {
+        const item = document.createElement('div');
+        item.className = 'config-item';
+        item.innerHTML = `
+          <div class="config-item-top">
+            <div class="section-title-row">
+              <span class="badge" data-preview-sigla>${escapeHtml(m.sigla)}</span>
+              <strong data-preview-nome>${escapeHtml(m.nome)}</strong>
+            </div>
+            <button type="button" class="danger-btn" data-remove-id="${m.id}">Remover</button>
+          </div>
+          <div class="config-grid">
+            <div class="field">
+              <label for="cfg-sigla-${m.id}">Sigla</label>
+              <input id="cfg-sigla-${m.id}" type="text" maxlength="10" value="${escapeHtml(m.sigla)}" />
+            </div>
+            <div class="field field-nome">
+              <label for="cfg-nome-${m.id}">Nome</label>
+              <input id="cfg-nome-${m.id}" type="text" maxlength="60" value="${escapeHtml(m.nome)}" />
+            </div>
+            <div class="field acerto-field">
+              <label for="cfg-acerto-${m.id}">Acerto (pts)</label>
+              <input id="cfg-acerto-${m.id}" type="number" step="any" value="${m.pesoAcerto}" />
+            </div>
+            <div class="field erro-field">
+              <label for="cfg-erro-${m.id}">Erro (pts)</label>
+              <input id="cfg-erro-${m.id}" type="number" step="any" value="${m.pesoErro}" />
+            </div>
+            <div class="field">
+              <label for="cfg-branco-${m.id}">Branco (pts)</label>
+              <input id="cfg-branco-${m.id}" type="number" step="any" value="${m.pesoBranco}" />
+            </div>
+          </div>
+        `;
+        list.appendChild(item);
+
+        const siglaInput = item.querySelector(`#cfg-sigla-${m.id}`);
+        const nomeInput = item.querySelector(`#cfg-nome-${m.id}`);
+        const acertoInput = item.querySelector(`#cfg-acerto-${m.id}`);
+        const erroInput = item.querySelector(`#cfg-erro-${m.id}`);
+        const brancoInput = item.querySelector(`#cfg-branco-${m.id}`);
+        const previewSigla = item.querySelector('[data-preview-sigla]');
+        const previewNome = item.querySelector('[data-preview-nome]');
+
+        const sync = () => {
+          m.sigla = siglaInput.value.trim() || m.sigla;
+          m.nome = nomeInput.value.trim() || m.nome;
+          m.pesoAcerto = sanitizeNumber(acertoInput.value.replace(',', '.'), 0);
+          m.pesoErro = sanitizeNumber(erroInput.value.replace(',', '.'), 0);
+          m.pesoBranco = sanitizeNumber(brancoInput.value.replace(',', '.'), 0);
+
+          previewSigla.textContent = m.sigla;
+          previewNome.textContent = m.nome;
+
+          saveState();
+          buildCalculatorUI();
+          renderScores();
+        };
+
+        [siglaInput, nomeInput, acertoInput, erroInput, brancoInput].forEach((input) => {
+          input.addEventListener('input', sync);
+        });
+
+        item.querySelector('[data-remove-id]').addEventListener('click', () => {
+          removeModalidade(m.id);
+        });
+      });
+    }
+
+    function removeModalidade(id) {
+      const alvo = state.modalidades.find((m) => m.id === id);
+      if (!alvo) return;
+      state.modalidades = state.modalidades.filter((m) => m.id !== id);
+      delete state.scores[id];
+      state.history = state.history.filter((h) => h.provaId !== id);
+      saveState();
+      buildConfigUI();
+      buildCalculatorUI();
+      renderScores();
+      showToast(`Modalidade "${alvo.sigla}" removida.`);
+    }
+
+    function addValue(provaId, tipo, inputEl) {
+      const raw = inputEl.value.trim().replace(',', '.');
+      if (raw === '') return;
+
+      const value = Number(raw);
+      if (Number.isNaN(value)) return;
+
+      if (!state.scores[provaId]) {
+        state.scores[provaId] = { acerto: 0, erro: 0, branco: 0 };
+      }
+
+      state.scores[provaId][tipo] += value;
+      state.history.push({ provaId, tipo, value });
+      saveState();
+      renderScores();
+
+      bump(document.getElementById(`val-${provaId}-${tipo}`));
+      bump(document.getElementById(`nota-${provaId}`));
+      bump(document.getElementById('nota-total'));
+
+      inputEl.value = '';
+      inputEl.focus();
+    }
+
+    function renderScores() {
+      let notaTotal = 0;
+      let totalAcertos = 0;
+      let totalErros = 0;
+      let totalBranco = 0;
+
+      const siglas = state.modalidades.map((m) => m.sigla).join(' + ');
+      document.getElementById('summary-label').textContent =
+        siglas ? `Pontuação Total (${siglas})` : 'Pontuação Total';
+
+      const siglaById = {};
+
+      state.modalidades.forEach((prova) => {
+        siglaById[prova.id] = prova.sigla;
+        const d = state.scores[prova.id] || { acerto: 0, erro: 0, branco: 0 };
+        const ptsAcerto = d.acerto * prova.pesoAcerto;
+        const ptsErro = d.erro * prova.pesoErro;
+        const ptsBranco = d.branco * prova.pesoBranco;
+        const notaProva = ptsAcerto + ptsErro + ptsBranco;
+        const questoes = d.acerto + d.erro + d.branco;
+
+        notaTotal += notaProva;
+        totalAcertos += d.acerto;
+        totalErros += d.erro;
+        totalBranco += d.branco;
+
+        const valAcerto = document.getElementById(`val-${prova.id}-acerto`);
+        if (!valAcerto) return;
+
+        valAcerto.textContent = formatCount(d.acerto);
+        document.getElementById(`val-${prova.id}-erro`).textContent = formatCount(d.erro);
+        document.getElementById(`val-${prova.id}-branco`).textContent = formatCount(d.branco);
+
+        document.getElementById(`pts-${prova.id}-acerto`).textContent = formatSignedPts(ptsAcerto);
+        document.getElementById(`pts-${prova.id}-erro`).textContent = formatSignedPts(ptsErro);
+        document.getElementById(`pts-${prova.id}-branco`).textContent = formatSignedPts(ptsBranco);
+
+        document.getElementById(`q-${prova.id}`).textContent =
+          `${formatCount(questoes)} ${questoes === 1 ? 'questão' : 'questões'}`;
+
+        const notaEl = document.getElementById(`nota-${prova.id}`);
+        notaEl.textContent = `${formatPts(notaProva)} pts`;
+        notaEl.className = `section-score ${scoreClass(notaProva)}`;
+      });
+
+      const notaTotalEl = document.getElementById('nota-total');
+      notaTotalEl.textContent = `${formatPts(notaTotal)} pts`;
+      notaTotalEl.className = `final-score-value ${scoreClass(notaTotal)}`;
+
+      document.getElementById('sum-acertos').textContent = formatCount(totalAcertos);
+      document.getElementById('sum-erros').textContent = formatCount(totalErros);
+      document.getElementById('sum-branco').textContent = formatCount(totalBranco);
+      document.getElementById('sum-questoes').textContent = formatCount(totalAcertos + totalErros + totalBranco);
+
+      document.getElementById('btn-desfazer').disabled = state.history.length === 0;
+
+      const historyEl = document.getElementById('history');
+      historyEl.innerHTML = '';
+      if (state.history.length > 0) {
+        const label = document.createElement('span');
+        label.className = 'history-label';
+        label.textContent = 'Últimos lançamentos:';
+        historyEl.appendChild(label);
+
+        const tipoNome = { acerto: 'Acerto', erro: 'Erro', branco: 'Branco' };
+        state.history.slice(-10).reverse().forEach((item) => {
+          const chip = document.createElement('span');
+          chip.className = `chip ${item.tipo}`;
+          const sign = item.value >= 0 ? '+' : '';
+          const sigla = siglaById[item.provaId] || item.provaId.toUpperCase();
+          chip.textContent = `${sigla}: ${sign}${formatCount(item.value)} ${tipoNome[item.tipo]}`;
+          historyEl.appendChild(chip);
+        });
+      }
+    }
+
+    document.getElementById('btn-desfazer').addEventListener('click', () => {
+      const last = state.history.pop();
+      if (!last) return;
+      if (state.scores[last.provaId]) {
+        state.scores[last.provaId][last.tipo] -= last.value;
+      }
+      saveState();
+      renderScores();
+    });
+
+    document.getElementById('btn-zerar').addEventListener('click', () => {
+      state.scores = createEmptyScores(state.modalidades);
+      state.history = [];
+      saveState();
+      renderScores();
+      if (state.modalidades[0]) {
+        const firstInput = document.getElementById(`input-${state.modalidades[0].id}-acerto`);
+        if (firstInput) firstInput.focus();
+      }
+      showToast('Contadores zerados.');
+    });
+
+    document.getElementById('btn-restaurar-padrao').addEventListener('click', () => {
+      state = defaultState();
+      saveState();
+      buildConfigUI();
+      buildCalculatorUI();
+      renderScores();
+      showToast('Parâmetros padrão restaurados.');
+    });
+
+    document.getElementById('form-add-modalidade').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const siglaEl = document.getElementById('new-sigla');
+      const nomeEl = document.getElementById('new-nome');
+      const acertoEl = document.getElementById('new-acerto');
+      const erroEl = document.getElementById('new-erro');
+      const brancoEl = document.getElementById('new-branco');
+
+      const sigla = siglaEl.value.trim();
+      const nome = nomeEl.value.trim();
+      if (!sigla || !nome) return;
+
+      const id = `mod_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      const nova = {
+        id,
+        sigla,
+        nome,
+        pesoAcerto: sanitizeNumber(acertoEl.value.replace(',', '.'), 1),
+        pesoErro: sanitizeNumber(erroEl.value.replace(',', '.'), -1),
+        pesoBranco: sanitizeNumber(brancoEl.value.replace(',', '.'), 0),
+      };
+
+      state.modalidades.push(nova);
+      state.scores[id] = { acerto: 0, erro: 0, branco: 0 };
+      saveState();
+      buildConfigUI();
+      buildCalculatorUI();
+      renderScores();
+
+      siglaEl.value = '';
+      nomeEl.value = '';
+      acertoEl.value = '1';
+      erroEl.value = '-1';
+      brancoEl.value = '0';
+      siglaEl.focus();
+
+      showToast(`Modalidade "${nova.sigla}" adicionada.`);
+    });
+
+    buildConfigUI();
+    buildCalculatorUI();
+    renderScores();
+
+    if (state.modalidades[0]) {
+      const firstInput = document.getElementById(`input-${state.modalidades[0].id}-acerto`);
+      if (firstInput) firstInput.focus();
+    }
+  </script>
+</body>
+</html>
