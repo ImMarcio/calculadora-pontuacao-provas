@@ -708,6 +708,10 @@
               <label for="new-branco">Branco (pts)</label>
               <input id="new-branco" type="number" step="any" value="0" required />
             </div>
+            <div class="field">
+              <label for="new-total">Total de questões (0 = sem limite)</label>
+              <input id="new-total" type="number" step="1" min="0" value="0" required />
+            </div>
           </div>
 
           <div class="form-footer">
@@ -734,6 +738,7 @@
           pesoAcerto: 1,
           pesoErro: -1,
           pesoBranco: 0,
+          totalQuestoes: 0,
         },
         {
           id: 'p2',
@@ -742,6 +747,7 @@
           pesoAcerto: 1,
           pesoErro: -1,
           pesoBranco: 0,
+          totalQuestoes: 0,
         },
         {
           id: 'p3',
@@ -750,6 +756,7 @@
           pesoAcerto: 2,
           pesoErro: -2,
           pesoBranco: 0,
+          totalQuestoes: 0,
         },
       ];
     }
@@ -787,6 +794,7 @@
             pesoAcerto: sanitizeNumber(m.pesoAcerto, 1),
             pesoErro: sanitizeNumber(m.pesoErro, -1),
             pesoBranco: sanitizeNumber(m.pesoBranco, 0),
+            totalQuestoes: Math.max(0, Math.trunc(sanitizeNumber(m.totalQuestoes, 0))),
           }));
           const scores = {};
           modalidades.forEach((m) => {
@@ -1031,6 +1039,10 @@
               <label for="cfg-branco-${m.id}">Branco (pts)</label>
               <input id="cfg-branco-${m.id}" type="number" step="any" value="${m.pesoBranco}" />
             </div>
+            <div class="field">
+              <label for="cfg-total-${m.id}">Total de questões (0 = sem limite)</label>
+              <input id="cfg-total-${m.id}" type="number" step="1" min="0" value="${m.totalQuestoes || 0}" />
+            </div>
           </div>
         `;
         list.appendChild(item);
@@ -1040,15 +1052,26 @@
         const acertoInput = item.querySelector(`#cfg-acerto-${m.id}`);
         const erroInput = item.querySelector(`#cfg-erro-${m.id}`);
         const brancoInput = item.querySelector(`#cfg-branco-${m.id}`);
+        const totalInput = item.querySelector(`#cfg-total-${m.id}`);
         const previewSigla = item.querySelector('[data-preview-sigla]');
         const previewNome = item.querySelector('[data-preview-nome]');
 
         const sync = () => {
-          m.sigla = siglaInput.value.trim() || m.sigla;
+          const novaSigla = siglaInput.value.trim() || m.sigla;
+          const duplicada = state.modalidades.some(
+            (outra) => outra.id !== m.id && outra.sigla.toLowerCase() === novaSigla.toLowerCase()
+          );
+          if (duplicada) {
+            showToast(`Já existe uma modalidade com a sigla "${novaSigla}".`);
+            siglaInput.value = m.sigla;
+            return;
+          }
+          m.sigla = novaSigla;
           m.nome = nomeInput.value.trim() || m.nome;
           m.pesoAcerto = sanitizeNumber(acertoInput.value.replace(',', '.'), 0);
           m.pesoErro = sanitizeNumber(erroInput.value.replace(',', '.'), 0);
           m.pesoBranco = sanitizeNumber(brancoInput.value.replace(',', '.'), 0);
+          m.totalQuestoes = Math.max(0, Math.trunc(sanitizeNumber(totalInput.value, 0)));
 
           previewSigla.textContent = m.sigla;
           previewNome.textContent = m.nome;
@@ -1058,7 +1081,7 @@
           renderScores();
         };
 
-        [siglaInput, nomeInput, acertoInput, erroInput, brancoInput].forEach((input) => {
+        [siglaInput, nomeInput, acertoInput, erroInput, brancoInput, totalInput].forEach((input) => {
           input.addEventListener('input', sync);
         });
 
@@ -1071,6 +1094,7 @@
     function removeModalidade(id) {
       const alvo = state.modalidades.find((m) => m.id === id);
       if (!alvo) return;
+      if (!confirm(`Remover a modalidade "${alvo.sigla}" e seus lançamentos?`)) return;
       state.modalidades = state.modalidades.filter((m) => m.id !== id);
       delete state.scores[id];
       state.history = state.history.filter((h) => h.provaId !== id);
@@ -1086,7 +1110,20 @@
       if (raw === '') return;
 
       const value = Number(raw);
-      if (Number.isNaN(value)) return;
+      if (!Number.isInteger(value) || value <= 0) {
+        showToast('Lance apenas quantidades inteiras e positivas. Para corrigir, use Desfazer.');
+        return;
+      }
+
+      const modalidade = state.modalidades.find((m) => m.id === provaId);
+      const atual = state.scores[provaId] || { acerto: 0, erro: 0, branco: 0 };
+      const totalAtual = atual.acerto + atual.erro + atual.branco;
+      if (modalidade && modalidade.totalQuestoes > 0 && totalAtual + value > modalidade.totalQuestoes) {
+        showToast(
+          `${modalidade.sigla} tem ${modalidade.totalQuestoes} questões e já foram lançadas ${totalAtual}.`
+        );
+        return;
+      }
 
       if (!state.scores[provaId]) {
         state.scores[provaId] = { acerto: 0, erro: 0, branco: 0 };
@@ -1192,6 +1229,7 @@
     });
 
     document.getElementById('btn-zerar').addEventListener('click', () => {
+      if (!confirm('Zerar todos os contadores e o histórico?')) return;
       state.scores = createEmptyScores(state.modalidades);
       state.history = [];
       saveState();
@@ -1204,6 +1242,7 @@
     });
 
     document.getElementById('btn-restaurar-padrao').addEventListener('click', () => {
+      if (!confirm('Restaurar as modalidades padrão (P1, P2, P3) e apagar os lançamentos atuais?')) return;
       state = defaultState();
       saveState();
       buildConfigUI();
@@ -1219,10 +1258,16 @@
       const acertoEl = document.getElementById('new-acerto');
       const erroEl = document.getElementById('new-erro');
       const brancoEl = document.getElementById('new-branco');
+      const totalEl = document.getElementById('new-total');
 
       const sigla = siglaEl.value.trim();
       const nome = nomeEl.value.trim();
       if (!sigla || !nome) return;
+      if (state.modalidades.some((m) => m.sigla.toLowerCase() === sigla.toLowerCase())) {
+        showToast(`Já existe uma modalidade com a sigla "${sigla}".`);
+        siglaEl.focus();
+        return;
+      }
 
       const id = `mod_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
       const nova = {
@@ -1232,6 +1277,7 @@
         pesoAcerto: sanitizeNumber(acertoEl.value.replace(',', '.'), 1),
         pesoErro: sanitizeNumber(erroEl.value.replace(',', '.'), -1),
         pesoBranco: sanitizeNumber(brancoEl.value.replace(',', '.'), 0),
+        totalQuestoes: Math.max(0, Math.trunc(sanitizeNumber(totalEl.value, 0))),
       };
 
       state.modalidades.push(nova);
@@ -1246,6 +1292,7 @@
       acertoEl.value = '1';
       erroEl.value = '-1';
       brancoEl.value = '0';
+      totalEl.value = '0';
       siglaEl.focus();
 
       showToast(`Modalidade "${nova.sigla}" adicionada.`);
